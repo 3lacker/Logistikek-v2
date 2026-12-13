@@ -1,0 +1,535 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. AUTHENTICATION, USERS & RBAC
+// ==========================================
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  passwordHash  String
+  role          String   // admin | agent | client | client_user | livreur | ramasseur | agence
+  roleLabel     String
+  displayName   String
+  personaName   String?
+  clientName    String?
+  agenceName    String?
+  livreurName   String?
+  ramasseurName String?
+  zone          String?
+  permissions   String   @default("[]") // JSON array of Permission strings
+  badgeText     String   @default("")
+  description   String   @default("")
+  etat          String   @default("Active")
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([role])
+  @@index([clientName])
+  @@index([agenceName])
+}
+
+model TeamMember {
+  id             String   @id @default(cuid())
+  nom            String
+  prenom         String
+  email          String   @unique
+  telephone      String
+  roleTitle      String
+  ownerRole      String   // client | agence
+  ownerScopeName String
+  permissions    String   @default("[]") // JSON array of Permission strings
+  etat           String   @default("Active")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([ownerRole, ownerScopeName])
+}
+
+model Agent {
+  id          String   @id @default(cuid())
+  nom         String
+  prenom      String
+  email       String   @unique
+  telephone   String
+  cin         String?
+  roleTitle   String
+  permissions String   @default("[]") // JSON array
+  etat        String   @default("Active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// ==========================================
+// 2. NETWORK & PARTNERS
+// ==========================================
+
+model Agence {
+  id          String   @id @default(cuid())
+  nom         String   @unique
+  email       String
+  telephone   String
+  telephone2  String?
+  cin         String?
+  region      String
+  etat        String   @default("Active")
+  banque      String?
+  rip         String?
+  commissions String   @default("[]") // JSON array of AgenceCommission
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  clients    ClientAccount[]
+  livreurs   Livreur[]
+  ramasseurs Ramasseur[]
+
+  @@index([region])
+  @@index([etat])
+}
+
+model ClientAccount {
+  id               String   @id @default(cuid())
+  nom              String   @unique
+  email            String   @unique
+  telephone        String
+  ville            String
+  boutiquesCount   Int      @default(0)
+  colisCount       Int      @default(0)
+  etat             String   @default("Active") // Active | Inactive | Nouveau
+  agenceName       String?
+  agence           Agence?  @relation(fields: [agenceName], references: [nom], onDelete: SetNull)
+  dateInscription  String?
+  banque           String?
+  numeroCompte     String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  boutiques Boutique[]
+  colis     Colis[]
+
+  @@index([agenceName])
+  @@index([etat])
+}
+
+model Boutique {
+  id          String         @id @default(cuid())
+  nom         String
+  clientName  String
+  client      ClientAccount? @relation(fields: [clientName], references: [nom], onDelete: Cascade)
+  telephone   String
+  website     String         @default("")
+  ville       String?
+  adresse     String?
+  colisCount  Int            @default(0)
+  logoDataUrl String?
+  etat        String         @default("Active")
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@index([clientName])
+}
+
+model Livreur {
+  id                 String   @id @default(cuid())
+  agenceName         String
+  agence             Agence?  @relation(fields: [agenceName], references: [nom], onDelete: Cascade)
+  nom                String
+  prenom             String?
+  email              String   @unique
+  telephone          String
+  cin                String?
+  region             String
+  etat               String   @default("Active")
+  receptionRamassage Boolean  @default(false)
+  expedition         Boolean  @default(false)
+  commissions        String   @default("[]") // JSON array of LivreurCommission
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([agenceName])
+  @@index([region])
+}
+
+model Ramasseur {
+  id                 String   @id @default(cuid())
+  agenceName         String
+  agence             Agence?  @relation(fields: [agenceName], references: [nom], onDelete: Cascade)
+  nom                String
+  prenom             String?
+  email              String   @unique
+  telephone          String
+  region             String
+  etat               String   @default("Active")
+  receptionRamassage Boolean  @default(false)
+  expedition         Boolean  @default(false)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([agenceName])
+}
+
+// ==========================================
+// 3. CORE PARCELS & TRACKING
+// ==========================================
+
+model Colis {
+  id                     String         @id @default(cuid())
+  codeSuivi              String         @unique
+  destinataire           String
+  telephone              String
+  clientName             String
+  client                 ClientAccount? @relation(fields: [clientName], references: [nom], onDelete: Cascade)
+  boutique               String
+  status                 String         @default("Nouveau")
+  etatFacturation        String         @default("Non Facturé")
+  ville                  String
+  prix                   Float
+  dateCreation           String
+  dateModification       String?
+  dateLivraison          String?
+  adresse                String
+  natureProduit          String
+  remarque               String?
+  fragile                Boolean        @default(false)
+  emballage              Boolean        @default(false)
+  echange                Boolean        @default(false)
+  fraisFragile           Float?
+  fraisEmballage         Float?
+  ouverture              Boolean        @default(false)
+  essayage               Boolean        @default(false)
+  typeColis              String?        @default("Normal")
+  retard                 Boolean        @default(false)
+  livreur                String?
+  agence                 String?
+  agenceRamassage        String?
+  motifReport            String?
+  dateReportee           String?
+  stockId                String?
+  stockVariationId       String?
+  proofImageDataUrl      String?
+  signatureDataUrl       String?
+  noResponseAttemptCount Int            @default(0)
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  events   ParcelEvent[]
+  messages ColisMessage[]
+
+  @@index([clientName])
+  @@index([status])
+  @@index([ville])
+  @@index([livreur])
+  @@index([agence])
+  @@index([etatFacturation])
+  @@index([telephone])
+}
+
+model ParcelEvent {
+  id                String   @id @default(cuid())
+  colisId           String
+  colis             Colis    @relation(fields: [colisId], references: [id], onDelete: Cascade)
+  timestamp         String
+  eventType         String
+  fromStatus        String?
+  toStatus          String?
+  actorName         String
+  actorRole         String
+  location          String?
+  channel           String
+  reasonCode        String?
+  note              String?
+  proofImageDataUrl String?
+  signatureDataUrl  String?
+  createdAt         DateTime @default(now())
+
+  @@index([colisId])
+}
+
+model ColisMessage {
+  id        String   @id @default(cuid())
+  colisId   String
+  colis     Colis    @relation(fields: [colisId], references: [id], onDelete: Cascade)
+  sender    String
+  text      String
+  date      String
+  createdAt DateTime @default(now())
+
+  @@index([colisId])
+}
+
+// ==========================================
+// 4. LOGISTICS OPERATIONS
+// ==========================================
+
+model BonRamassage {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  type          String   @default("BON") // DEMANDE | BON
+  clientName    String
+  agenceName    String
+  ramasseurName String?
+  ville         String
+  adresse       String
+  telephone     String
+  colisCodes    String   @default("[]") // JSON array
+  status        String
+  dateCreation  String
+  dateRamassage String?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([clientName])
+  @@index([agenceName])
+  @@index([status])
+}
+
+model ExpeditionAgence {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  agenceSource     String
+  agenceDest       String
+  colisCodes       String   @default("[]") // JSON array
+  status           String
+  dateCreation     String
+  dateExpedition   String?
+  dateReception    String?
+  brandingSnapshot String?  // JSON
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([agenceSource])
+  @@index([agenceDest])
+  @@index([status])
+}
+
+model LivraisonLivreur {
+  id            String   @id @default(cuid())
+  code          String   @unique
+  livreurName   String
+  agenceName    String
+  colisCodes    String   @default("[]") // JSON array
+  status        String
+  dateCreation  String
+  dateLivraison String?
+  totalCod      Float    @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([livreurName])
+  @@index([agenceName])
+}
+
+model RetourColis {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  type             String
+  colisCodes       String   @default("[]") // JSON array
+  clientName       String?
+  agenceName       String?
+  livreurName      String?
+  status           String
+  dateCreation     String
+  motif            String?
+  brandingSnapshot String?  // JSON
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([type])
+  @@index([status])
+}
+
+// ==========================================
+// 5. FINANCE (INVOICES & EXPENSES)
+// ==========================================
+
+model FactureClient {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  clientName       String
+  colisCodes       String   @default("[]") // JSON array
+  totalBrut        Float
+  fraisLivraison   Float
+  totalNet         Float
+  status           String
+  dateCreation     String
+  datePaiement     String?
+  brandingSnapshot String?  // JSON
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([clientName])
+  @@index([status])
+}
+
+model FactureAgence {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  agenceName       String
+  colisCodes       String   @default("[]") // JSON array
+  totalCod         Float
+  commission       Float
+  totalNet         Float
+  status           String
+  dateCreation     String
+  datePaiement     String?
+  brandingSnapshot String?  // JSON
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([agenceName])
+  @@index([status])
+}
+
+model FactureLivreur {
+  id               String   @id @default(cuid())
+  code             String   @unique
+  livreurName      String
+  agenceName       String
+  colisCodes       String   @default("[]") // JSON array
+  totalCod         Float
+  commission       Float
+  totalNet         Float
+  status           String
+  dateCreation     String
+  datePaiement     String?
+  brandingSnapshot String?  // JSON
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([livreurName])
+  @@index([status])
+}
+
+model Depense {
+  id         String   @id @default(cuid())
+  libelle    String
+  categorie  String
+  montant    Float
+  date       String
+  agenceName String?
+  auteur     String
+  notes      String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([agenceName])
+  @@index([categorie])
+}
+
+// ==========================================
+// 6. INVENTORY (STOCKS)
+// ==========================================
+
+model ProductStock {
+  id           String   @id @default(cuid())
+  nom          String
+  sku          String   @unique
+  clientName   String
+  boutiqueName String
+  quantite     Int      @default(0)
+  seuilAlerte  Int      @default(5)
+  prixUnitaire Float    @default(0)
+  variations   String   @default("[]") // JSON array of StockVariation
+  etat         String   @default("Active")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  requests StockIncreaseRequest[]
+
+  @@index([clientName])
+}
+
+model StockIncreaseRequest {
+  id               String       @id @default(cuid())
+  stockId          String
+  stock            ProductStock @relation(fields: [stockId], references: [id], onDelete: Cascade)
+  productName      String
+  clientName       String
+  quantiteDemandee Int
+  status           String       @default("En attente") // En attente | Approuvé | Rejeté
+  dateDemande      String
+  motifRejet       String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  @@index([stockId])
+  @@index([clientName])
+  @@index([status])
+}
+
+// ==========================================
+// 7. SUPPORT, COMPLIANCE & CONFIGURATION
+// ==========================================
+
+model Reclamation {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  clientName   String
+  colisCode    String?
+  sujet        String
+  priorite     String   @default("Normale")
+  status       String   @default("Ouverte")
+  messages     String   @default("[]") // JSON array
+  dateCreation String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([clientName])
+  @@index([status])
+}
+
+model BlacklistEntry {
+  id        String   @id @default(cuid())
+  telephone String   @unique
+  nom       String?
+  motif     String
+  ajoutePar String
+  actif     Boolean  @default(true)
+  dateAjout String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Annonce {
+  id           String   @id @default(cuid())
+  titre        String
+  contenu      String
+  type         String   @default("info")
+  cibleRoles   String   @default("[]") // JSON array
+  actif        Boolean  @default(true)
+  dateCreation String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  nom       String
+  email     String
+  telephone String
+  sujet     String
+  message   String
+  lu        Boolean  @default(false)
+  dateEnvoi String
+  createdAt DateTime @default(now())
+}
+
+model SystemConfiguration {
+  id            String   @id @default("default")
+  adminProfile  String   @default("{}")
+  systemConfig  String   @default("{}")
+  statusConfigs String   @default("[]")
+  villes        String   @default("[]")
+  regions       String   @default("[]")
+  emballages    String   @default("[]")
+  badges        String   @default("[]")
+  updatedAt     DateTime @updatedAt
+}
