@@ -11,7 +11,7 @@ export const metadata = {
 export default async function LoginPage({
 }: {}) {
     const session = await auth();
-    if (session?.user) redirect("/");
+    if (session?.user.id) redirect("/");
 
     return (
         <main className="min-h-screen bg-slate-50 text-slate-900 flex items-center justify-center p-4 sm:p-10">

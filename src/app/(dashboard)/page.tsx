@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 export default async function HomePage() {
   const session = await auth();
-  if (!session?.user) redirect("/connexion");
+  if (!session?.user.id) redirect("/connexion");
 
   return (
     <main className="min-h-screen bg-slate-50 px-4 py-12 text-slate-900 sm:px-8">
