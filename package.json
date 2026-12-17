@@ -16,7 +16,7 @@
     "quality:lint-gate": "node scripts/eslint-warning-gate.cjs",
     "quality:check": "npm run audit:maintainability && npm run quality:architecture && npm run quality:lint-gate",
     "clean": "node -e \"fs.rmSync('.next', {recursive:true, force:true})\"",
-    "test": "tsx --test lib/*.test.ts components/dashboard/*.test.ts src/modules/colis/creation/*.test.ts",
+    "test": "tsx --test lib/*.test.ts components/dashboard/*.test.ts src/modules/colis/creation/*.test.ts src/modules/colis/*.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

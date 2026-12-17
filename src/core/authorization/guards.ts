@@ -1,5 +1,3 @@
-import "server-only";
-
 import { getSession } from "@/core/authorization/session";
 import type { Permission } from "@/lib/types";
 
