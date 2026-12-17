@@ -1,6 +1,6 @@
 import { LoginTopLinks } from "@/modules/auth/components/LoginTopLinks";
 import { LoginForm } from "@/modules/auth/forms/LoginForm";
-import { auth } from "@/lib/auth";
+import { getSession } from "@/core/authorization/session";
 import { redirect } from "next/navigation";
 
 export const metadata = {
@@ -10,7 +10,7 @@ export const metadata = {
 
 export default async function LoginPage({
 }: {}) {
-    const session = await auth();
+    const session = await getSession();
     if (session?.user.id) redirect("/");
 
     return (

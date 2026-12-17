@@ -1,8 +1,9 @@
-import { auth, signOut } from "@/lib/auth";
+import { signOut } from "@/lib/auth";
+import { getSession } from "@/core/authorization/session";
 import { redirect } from "next/navigation";
 
 export default async function HomePage() {
-  const session = await auth();
+  const session = await getSession();
   if (!session?.user.id) redirect("/connexion");
 
   return (
@@ -24,6 +25,29 @@ export default async function HomePage() {
           <div className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
             <dt className="text-sm font-medium text-slate-500">Identifiant</dt>
             <dd className="break-all font-mono text-sm">{session.user.id}</dd>
+          </div>
+          <div className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
+            <dt className="text-sm font-medium text-slate-500">Rôle</dt>
+            <dd className="break-all text-sm">{session.user.role}</dd>
+          </div>
+          <div className="grid gap-1 py-4 sm:grid-cols-[10rem_1fr]">
+            <dt className="text-sm font-medium text-slate-500">
+              Permissions ({session.permissions.length})
+            </dt>
+            <dd className="flex flex-wrap gap-2">
+              {session.permissions.length > 0 ? (
+                session.permissions.map((permission) => (
+                  <span
+                    key={permission}
+                    className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs text-slate-700"
+                  >
+                    {permission}
+                  </span>
+                ))
+              ) : (
+                <span className="text-sm text-slate-500">Aucune permission</span>
+              )}
+            </dd>
           </div>
         </dl>
         <form

@@ -42,7 +42,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return {
           id: String(user.id),
           email: user.email,
-          name: user.displayName || user.email,
+          name: user.name || user.email,
         };
       },
     }),

@@ -12,4 +12,3 @@ playwright-report/
 
 /generated/prisma
 
-prisma/dev.db

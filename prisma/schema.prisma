@@ -17,12 +17,7 @@ model User {
   passwordHash  String
   role          String   // admin | agent | client | client_user | livreur | ramasseur | agence
   roleLabel     String
-  displayName   String
-  personaName   String?
-  clientName    String?
-  agenceName    String?
-  livreurName   String?
-  ramasseurName String?
+  name          String
   zone          String?
   permissions   String   @default("[]") // JSON array of Permission strings
   badgeText     String   @default("")
@@ -32,8 +27,6 @@ model User {
   updatedAt     DateTime @updatedAt
 
   @@index([role])
-  @@index([clientName])
-  @@index([agenceName])
 }
 
 model TeamMember {
