@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 import type { EmballageConfig, SystemConfig, VilleConfig } from "@/lib/types";
 import {
@@ -126,7 +127,7 @@ export async function getSystemConfig(): Promise<SystemConfig> {
   return normalizeSystemConfig(parseJson(row.systemConfig));
 }
 
-export async function getVilles(): Promise<VilleConfig[]> {
+async function getVillesUncached(): Promise<VilleConfig[]> {
   const row = await readConfigRow();
   const parsed = row ? parseJson(row.villes) : null;
   if (Array.isArray(parsed)) {
@@ -136,6 +137,20 @@ export async function getVilles(): Promise<VilleConfig[]> {
     if (villes.length > 0) return villes;
   }
   return DEFAULT_VILLES.map((ville) => ({ ...ville }));
+}
+
+const getVillesCached = unstable_cache(
+  getVillesUncached,
+  ["system-villes"],
+  { revalidate: 300, tags: ["system-config", "colis-lookups"] }
+);
+
+export async function getVilles(): Promise<VilleConfig[]> {
+  try {
+    return await getVillesCached();
+  } catch {
+    return getVillesUncached();
+  }
 }
 
 export async function getEmballages(): Promise<EmballageConfig[]> {

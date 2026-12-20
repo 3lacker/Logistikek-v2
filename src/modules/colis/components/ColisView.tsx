@@ -3,25 +3,12 @@ import { AlertTriangle, Download } from "lucide-react";
 import type { EffectiveActor } from "@/core/authorization/types";
 import type { RawSearchParams } from "@/lib/validation";
 import { computeParcelSlaStatus, extractDocumentBranding } from "@/lib/business/colis-rules";
-import { formatMAD } from "@/lib/utils";
-import { KpiGrid, type KpiCardProps } from "@/components/shared/kpi";
 import { PageHeader } from "@/components/shared/page-header";
 import { Pagination } from "@/components/shared/pagination";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { getSystemConfig } from "@/lib/system-config";
 import {
   buildColisQueryParams,
-  COLIS_PAGE_SIZES,
-  COLIS_STATUS_VALUES,
   parseColisListQuery,
 } from "../schemas";
 import {
@@ -37,10 +24,8 @@ import {
 import { getColisFormOptions, listColis } from "../service";
 import type { ColisListRow, NormalizedColisListQuery, QuickColisTab } from "../types";
 import { AddColisDialog } from "./AddColisDialog";
+import { ColisFiltersBar } from "./ColisFiltersBar";
 import { ColisTableClient } from "./ColisTableClient";
-
-const FIELD_CLASS =
-  "h-9 w-full rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-800 focus:border-blue-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600";
 
 const QUICK_TABS: Array<{ id: QuickColisTab; label: string; danger?: boolean }> = [
   { id: "all", label: "Tous" },
@@ -65,11 +50,6 @@ function buildColisHref(
   }
   const qs = params.toString();
   return qs ? `/colis?${qs}` : "/colis";
-}
-
-function withCurrentOption(options: readonly string[], current?: string): string[] {
-  if (!current || options.includes(current)) return [...options];
-  return [current, ...options];
 }
 
 function QuickTabs({
@@ -115,277 +95,6 @@ function QuickTabs({
   );
 }
 
-function ColisFiltersForm({
-  query,
-  clients,
-  boutiques,
-  livreurs,
-  villes,
-  isClientScoped,
-}: {
-  query: NormalizedColisListQuery;
-  clients: string[];
-  boutiques: string[];
-  livreurs: string[];
-  villes: string[];
-  isClientScoped: boolean;
-}) {
-  const clientOptions = withCurrentOption(clients, query.client);
-  const boutiqueOptions = withCurrentOption(boutiques, query.boutique);
-  const livreurOptions = withCurrentOption(livreurs, query.livreur);
-  const villeOptions = withCurrentOption(villes, query.ville);
-  const pageSizeOptions = COLIS_PAGE_SIZES.includes(
-    query.pageSize as (typeof COLIS_PAGE_SIZES)[number]
-  )
-    ? [...COLIS_PAGE_SIZES]
-    : [...COLIS_PAGE_SIZES, query.pageSize].sort((a, b) => a - b);
-
-  return (
-    <form
-      method="get"
-      action="/colis"
-      className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs print:hidden"
-    >
-      {query.quickTab !== "all" && <input type="hidden" name="quickTab" value={query.quickTab} />}
-      <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4 lg:grid-cols-6">
-        <div className="col-span-2 lg:col-span-2">
-          <Label htmlFor="colis-q" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Recherche
-          </Label>
-          <Input
-            id="colis-q"
-            type="search"
-            name="q"
-            defaultValue={query.q ?? ""}
-            placeholder="Code, destinataire, téléphone, ville..."
-            className={FIELD_CLASS}
-          />
-        </div>
-        <div>
-          <Label htmlFor="colis-ville" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Ville
-          </Label>
-          <Select name="ville" defaultValue={query.ville ?? undefined}>
-            <SelectTrigger id="colis-ville" className={FIELD_CLASS}>
-              <SelectValue placeholder="Toutes les villes" />
-            </SelectTrigger>
-            <SelectContent>
-              {villeOptions.map((ville) => (
-                <SelectItem key={ville} value={ville}>
-                  {ville}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        {!isClientScoped && (
-          <div>
-            <Label htmlFor="colis-client" className="mb-1 block text-[11px] font-semibold text-slate-500">
-              Client / Vendeur
-            </Label>
-            <Select name="client" defaultValue={query.client ?? undefined}>
-              <SelectTrigger id="colis-client" className={FIELD_CLASS}>
-                <SelectValue placeholder="Tous les clients" />
-              </SelectTrigger>
-              <SelectContent>
-                {clientOptions.map((client) => (
-                  <SelectItem key={client} value={client}>
-                    {client}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
-        <div>
-          <Label htmlFor="colis-boutique" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Boutique
-          </Label>
-          <Select name="boutique" defaultValue={query.boutique ?? undefined}>
-            <SelectTrigger id="colis-boutique" className={FIELD_CLASS}>
-              <SelectValue placeholder="Toutes les boutiques" />
-            </SelectTrigger>
-            <SelectContent>
-              {boutiqueOptions.map((boutique) => (
-                <SelectItem key={boutique} value={boutique}>
-                  {boutique}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="colis-livreur" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Livreur
-          </Label>
-          <Select name="livreur" defaultValue={query.livreur ?? undefined}>
-            <SelectTrigger id="colis-livreur" className={FIELD_CLASS}>
-              <SelectValue placeholder="Tous les livreurs" />
-            </SelectTrigger>
-            <SelectContent>
-              {livreurOptions.map((livreur) => (
-                <SelectItem key={livreur} value={livreur}>
-                  {livreur}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="colis-status" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Statut
-          </Label>
-          <Select name="status" defaultValue={query.status}>
-            <SelectTrigger id="colis-status" className={FIELD_CLASS}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Tous">Tous les statuts</SelectItem>
-              {COLIS_STATUS_VALUES.map((status) => (
-                <SelectItem key={status} value={status}>
-                  {status}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="colis-retard" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Retard
-          </Label>
-          <Select name="retard" defaultValue={query.retard}>
-            <SelectTrigger id="colis-retard" className={FIELD_CLASS}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Tous">Tous</SelectItem>
-              <SelectItem value="Oui">Oui</SelectItem>
-              <SelectItem value="Non">Non</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="colis-sla" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            SLA
-          </Label>
-          <Select name="sla" defaultValue={query.sla}>
-            <SelectTrigger id="colis-sla" className={FIELD_CLASS}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Tous">Tous</SelectItem>
-              <SelectItem value="Oui">En retard</SelectItem>
-              <SelectItem value="Non">Dans les délais</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="colis-date-type" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Type de date
-          </Label>
-          <Select name="dateType" defaultValue={query.dateType}>
-            <SelectTrigger id="colis-date-type" className={FIELD_CLASS}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="date_creation">Date création</SelectItem>
-              <SelectItem value="date_modification">Date modification</SelectItem>
-              <SelectItem value="date_livraison">Date livraison</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="colis-date-from" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Date début
-          </Label>
-          <Input
-            id="colis-date-from"
-            type="date"
-            name="dateFrom"
-            defaultValue={query.dateFrom ?? ""}
-            className={FIELD_CLASS}
-          />
-        </div>
-        <div>
-          <Label htmlFor="colis-date-to" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Date fin
-          </Label>
-          <Input
-            id="colis-date-to"
-            type="date"
-            name="dateTo"
-            defaultValue={query.dateTo ?? ""}
-            className={FIELD_CLASS}
-          />
-        </div>
-        <div>
-          <Label htmlFor="colis-sort" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Trier par
-          </Label>
-          <Select name="sort" defaultValue={query.sort}>
-            <SelectTrigger id="colis-sort" className={FIELD_CLASS}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="recent">Plus récents</SelectItem>
-              <SelectItem value="date_creation">Date création</SelectItem>
-              <SelectItem value="date_modification">Date modification</SelectItem>
-              <SelectItem value="date_livraison">Date livraison</SelectItem>
-              <SelectItem value="code_suivi">Code d’envoi</SelectItem>
-              <SelectItem value="destinataire">Destinataire</SelectItem>
-              <SelectItem value="client">Client</SelectItem>
-              <SelectItem value="boutique">Boutique</SelectItem>
-              <SelectItem value="ville">Ville</SelectItem>
-              <SelectItem value="prix">Montant</SelectItem>
-              <SelectItem value="status">Statut</SelectItem>
-              <SelectItem value="livreur">Livreur</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="colis-direction" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Sens
-          </Label>
-          <Select name="direction" defaultValue={query.direction}>
-            <SelectTrigger id="colis-direction" className={FIELD_CLASS}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="desc">Décroissant</SelectItem>
-              <SelectItem value="asc">Croissant</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor="colis-page-size" className="mb-1 block text-[11px] font-semibold text-slate-500">
-            Par page
-          </Label>
-          <Select name="pageSize" defaultValue={String(query.pageSize)}>
-            <SelectTrigger id="colis-page-size" className={FIELD_CLASS}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {pageSizeOptions.map((size) => (
-                <SelectItem key={size} value={String(size)}>
-                  {size} / page
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="flex items-end gap-2">
-          <Button type="submit" size="sm" className="h-9 flex-1 text-xs">
-            Filtrer
-          </Button>
-          <Button asChild variant="secondary" size="sm" className="h-9 text-xs">
-            <Link href="/colis">Réinitialiser</Link>
-          </Button>
-        </div>
-      </div>
-    </form>
-  );
-}
-
 export async function ColisView({
   actor,
   searchParams,
@@ -414,36 +123,6 @@ export async function ColisView({
   const isClientScoped = isClientColisActor(actor);
   const maxNoResponseAttempts = systemConfig.maxNoResponseAttempts ?? 3;
   const countsByTab = result.counts as unknown as Record<QuickColisTab, number>;
-  const kpiItems: KpiCardProps[] = [
-    {
-      id: "total",
-      label: "Total colis",
-      value: result.kpis.total,
-      subtext: "Tous statuts dans votre périmètre",
-      accent: "slate",
-    },
-    {
-      id: "encours",
-      label: "En cours",
-      value: result.kpis.enCours,
-      subtext: `${result.counts.encours} en livraison`,
-      accent: "blue",
-    },
-    {
-      id: "livres",
-      label: "Livrés",
-      value: result.kpis.livres,
-      subtext: `COD livré : ${formatMAD(result.kpis.deliveredCod)}`,
-      accent: "emerald",
-    },
-    {
-      id: "sla",
-      label: "Retard SLA",
-      value: result.kpis.retardsSla,
-      subtext: `${result.counts.retours} retour(s) / échec(s)`,
-      accent: "rose",
-    },
-  ];
 
   return (
     <div className="space-y-4">
@@ -472,10 +151,10 @@ export async function ColisView({
         }
       />
 
-      <KpiGrid items={kpiItems} columns={4} />
       <QuickTabs query={query} counts={countsByTab} />
 
-      <ColisFiltersForm
+      <ColisFiltersBar
+        key={JSON.stringify(query)}
         query={query}
         clients={result.options.clients}
         boutiques={result.options.boutiques}

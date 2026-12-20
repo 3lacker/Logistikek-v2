@@ -19,20 +19,13 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect, type SearchableOption } from "@/components/shared/searchable-select";
 import { Textarea } from "@/components/ui/textarea";
 import { createColisAction } from "../actions";
 import { colisCreateFormSchema, type ColisCreateFormValues } from "../schemas";
 import type { ColisFormOptions } from "../types";
 import { useColisActionFeedback } from "../hooks/useColisActionFeedback";
 
-const NONE = "__none__";
 const INPUT_CLASS =
   "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500";
 
@@ -282,22 +275,27 @@ function AddColisForm({
             <Controller
               control={control}
               name="client"
-              render={({ field }) => (
-                <Select value={field.value || NONE} onValueChange={(value) => field.onChange(value === NONE ? "" : value)}>
-                  <SelectTrigger id="add-client" className="w-full text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {options.clients.length === 0 && <SelectItem value={NONE}>Aucun client</SelectItem>}
-                    {options.clients.map((client) => (
-                      <SelectItem key={client.nom} value={client.nom}>
-                        {client.nom}
-                        {client.ville ? ` — ${client.ville}` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+              render={({ field }) => {
+                const clientOptions: SearchableOption[] =
+                  options.clients.length === 0
+                    ? [{ value: "", label: "Aucun client" }]
+                    : options.clients.map((client) => ({
+                        value: client.nom,
+                        label: client.nom,
+                        hint: client.ville,
+                        keywords: client.agence,
+                      }));
+                return (
+                  <SearchableSelect
+                    id="add-client"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    options={clientOptions}
+                    placeholder="Sélectionner un client..."
+                    searchPlaceholder="Rechercher un client..."
+                  />
+                );
+              }}
             />
           )}
         </div>
@@ -308,21 +306,26 @@ function AddColisForm({
           <Controller
             control={control}
             name="boutique"
-            render={({ field }) => (
-              <Select value={field.value || NONE} onValueChange={(value) => field.onChange(value === NONE ? "" : value)}>
-                <SelectTrigger id="add-boutique" className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(field.value === "" || boutiqueList.length === 0) && <SelectItem value={NONE}>—</SelectItem>}
-                  {boutiqueList.map((boutique) => (
-                    <SelectItem key={boutique.nom} value={boutique.nom}>
-                      {boutique.nom}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            render={({ field }) => {
+              const boutiqueOptions: SearchableOption[] = [
+                { value: "", label: "—" },
+                ...boutiqueList.map((boutique) => ({
+                  value: boutique.nom,
+                  label: boutique.nom,
+                  hint: boutique.ville,
+                })),
+              ];
+              return (
+                <SearchableSelect
+                  id="add-boutique"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={boutiqueOptions}
+                  placeholder="Sélectionner une boutique..."
+                  searchPlaceholder="Rechercher une boutique..."
+                />
+              );
+            }}
           />
         </div>
         <div>
@@ -341,20 +344,23 @@ function AddColisForm({
           <Controller
             control={control}
             name="ville"
-            render={({ field }) => (
-              <Select value={field.value || NONE} onValueChange={(value) => field.onChange(value === NONE ? "" : value)}>
-                <SelectTrigger id="add-ville" className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {villeList.map((ville) => (
-                    <SelectItem key={ville.id} value={ville.ville}>
-                      {ville.ville}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            render={({ field }) => {
+              const villeOptions: SearchableOption[] = villeList.map((ville) => ({
+                value: ville.ville,
+                label: ville.ville,
+                hint: ville.region,
+              }));
+              return (
+                <SearchableSelect
+                  id="add-ville"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={villeOptions}
+                  placeholder="Sélectionner une ville..."
+                  searchPlaceholder="Rechercher une ville..."
+                />
+              );
+            }}
           />
         </div>
         <div>
@@ -371,21 +377,26 @@ function AddColisForm({
           <Controller
             control={control}
             name="agence_ramassage"
-            render={({ field }) => (
-              <Select value={field.value || NONE} onValueChange={(value) => field.onChange(value === NONE ? "" : value)}>
-                <SelectTrigger id="add-agence" className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(field.value === "" || options.agences.length === 0) && <SelectItem value={NONE}>—</SelectItem>}
-                  {options.agences.map((agence) => (
-                    <SelectItem key={agence.nom} value={agence.nom}>
-                      {agence.nom}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            render={({ field }) => {
+              const agenceOptions: SearchableOption[] = [
+                { value: "", label: "—" },
+                ...options.agences.map((agence) => ({
+                  value: agence.nom,
+                  label: agence.nom,
+                  hint: agence.region,
+                })),
+              ];
+              return (
+                <SearchableSelect
+                  id="add-agence"
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={agenceOptions}
+                  placeholder="Sélectionner une agence..."
+                  searchPlaceholder="Rechercher une agence..."
+                />
+              );
+            }}
           />
         </div>
       </div>
@@ -450,22 +461,28 @@ function AddColisForm({
             <Controller
               control={control}
               name="emballageId"
-              render={({ field }) => (
-                <Select value={field.value || NONE} onValueChange={(value) => field.onChange(value === NONE ? "" : value)}>
-                  <SelectTrigger id="add-emballage" className="w-full text-xs">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {activeEmballages.length === 0 && <SelectItem value={NONE}>Aucun emballage actif</SelectItem>}
-                    {activeEmballages.map((emballage) => (
-                      <SelectItem key={emballage.id} value={emballage.id}>
-                        {emballage.nom}
-                        {emballage.dimensions ? ` — ${emballage.dimensions}` : ""} (+{emballage.prix} Dhs)
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+              render={({ field }) => {
+                const emballageOptions: SearchableOption[] =
+                  activeEmballages.length === 0
+                    ? [{ value: "", label: "Aucun emballage actif" }]
+                    : activeEmballages.map((emballage) => ({
+                        value: emballage.id,
+                        label: `${emballage.nom}${
+                          emballage.dimensions ? ` — ${emballage.dimensions}` : ""
+                        }`,
+                        hint: `+${emballage.prix} Dhs`,
+                      }));
+                return (
+                  <SearchableSelect
+                    id="add-emballage"
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    options={emballageOptions}
+                    placeholder="Sélectionner un emballage..."
+                    searchPlaceholder="Rechercher un emballage..."
+                  />
+                );
+              }}
             />
           </div>
         )}
@@ -488,28 +505,27 @@ function AddColisForm({
                   <Controller
                     control={control}
                     name="stockId"
-                    render={({ field }) => (
-                      <Select
-                        value={field.value || NONE}
-                        onValueChange={(value) => {
-                          const nextId = value === NONE ? "" : value;
-                          field.onChange(nextId);
-                          const stock = availableStocks.find((item) => item.id === nextId);
-                          setValue("stockVariationId", stock?.variations?.[0]?.id ?? "");
-                        }}
-                      >
-                        <SelectTrigger id="add-stock" className="w-full text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {availableStocks.map((stock) => (
-                            <SelectItem key={stock.id} value={stock.id}>
-                              {stock.ref} — {stock.produit} (Dispo: {stock.stock})
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    )}
+                    render={({ field }) => {
+                      const stockOptions: SearchableOption[] = availableStocks.map((stock) => ({
+                        value: stock.id,
+                        label: `${stock.ref} — ${stock.produit}`,
+                        hint: `Dispo: ${stock.stock}`,
+                      }));
+                      return (
+                        <SearchableSelect
+                          id="add-stock"
+                          value={field.value}
+                          onValueChange={(value) => {
+                            field.onChange(value);
+                            const stock = availableStocks.find((item) => item.id === value);
+                            setValue("stockVariationId", stock?.variations?.[0]?.id ?? "");
+                          }}
+                          options={stockOptions}
+                          placeholder="Sélectionner un produit..."
+                          searchPlaceholder="Rechercher un produit ou SKU..."
+                        />
+                      );
+                    }}
                   />
                 </div>
                 <div>
@@ -519,26 +535,32 @@ function AddColisForm({
                   <Controller
                     control={control}
                     name="stockVariationId"
-                    render={({ field }) => (
-                      <Select value={field.value || NONE} onValueChange={(value) => field.onChange(value === NONE ? "" : value)}>
-                        <SelectTrigger id="add-variation" className="w-full text-xs">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {(selectedStock?.variations ?? []).length === 0 ? (
-                            <SelectItem value={NONE}>
-                              Standard ({selectedStock?.stock ?? 0} en stock)
-                            </SelectItem>
-                          ) : (
-                            (selectedStock?.variations ?? []).map((variation) => (
-                              <SelectItem key={variation.id} value={variation.id} disabled={variation.qte <= 0}>
-                                {variation.label} — {variation.sku} (Qté: {variation.qte})
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
-                    )}
+                    render={({ field }) => {
+                      const variationOptions: SearchableOption[] =
+                        (selectedStock?.variations ?? []).length === 0
+                          ? [
+                              {
+                                value: "",
+                                label: `Standard (${selectedStock?.stock ?? 0} en stock)`,
+                              },
+                            ]
+                          : (selectedStock?.variations ?? []).map((variation) => ({
+                              value: variation.id,
+                              label: `${variation.label} — ${variation.sku}`,
+                              hint: `Qté: ${variation.qte}`,
+                              disabled: variation.qte <= 0,
+                            }));
+                      return (
+                        <SearchableSelect
+                          id="add-variation"
+                          value={field.value}
+                          onValueChange={field.onChange}
+                          options={variationOptions}
+                          placeholder="Sélectionner une variante..."
+                          searchPlaceholder="Rechercher une variante..."
+                        />
+                      );
+                    }}
                   />
                   {selectedStock &&
                     selectedStock.variations.length > 0 &&

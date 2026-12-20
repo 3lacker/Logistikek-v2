@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SearchableSelect, type SearchableOption } from "@/components/shared/searchable-select";
 import {
   Select,
   SelectContent,
@@ -32,7 +33,6 @@ import { colisEditFormSchema, type ColisEditFormValues } from "../schemas";
 import type { ColisFormOptions, ColisRecord } from "../types";
 import { useColisActionFeedback } from "../hooks/useColisActionFeedback";
 
-const NONE = "__none__";
 const INPUT_CLASS =
   "w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500";
 
@@ -139,20 +139,23 @@ function EditColisForm({
           <Controller
             control={control}
             name="ville"
-            render={({ field }) => (
-              <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger id={`edit-ville-${colis.id}`} className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {options.villes.map((ville) => (
-                    <SelectItem key={ville.id} value={ville.ville}>
-                      {ville.ville}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            render={({ field }) => {
+              const villeOptions: SearchableOption[] = options.villes.map((ville) => ({
+                value: ville.ville,
+                label: ville.ville,
+                hint: ville.region,
+              }));
+              return (
+                <SearchableSelect
+                  id={`edit-ville-${colis.id}`}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={villeOptions}
+                  placeholder="Sélectionner une ville..."
+                  searchPlaceholder="Rechercher une ville..."
+                />
+              );
+            }}
           />
         </div>
         <div>
@@ -162,24 +165,29 @@ function EditColisForm({
           <Controller
             control={control}
             name="boutique"
-            render={({ field }) => (
-              <Select value={field.value || NONE} onValueChange={(value) => field.onChange(value === NONE ? "" : value)}>
-                <SelectTrigger id={`edit-boutique-${colis.id}`} className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {!hasCurrentBoutique && colis.boutique && (
-                    <SelectItem value={colis.boutique}>{colis.boutique}</SelectItem>
-                  )}
-                  {field.value === "" && <SelectItem value={NONE}>—</SelectItem>}
-                  {boutiqueOptions.map((boutique) => (
-                    <SelectItem key={boutique.nom} value={boutique.nom}>
-                      {boutique.nom}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
+            render={({ field }) => {
+              const boutiqueChoices: SearchableOption[] = [
+                ...(!hasCurrentBoutique && colis.boutique
+                  ? [{ value: colis.boutique, label: colis.boutique }]
+                  : []),
+                { value: "", label: "—" },
+                ...boutiqueOptions.map((boutique) => ({
+                  value: boutique.nom,
+                  label: boutique.nom,
+                  hint: boutique.ville,
+                })),
+              ];
+              return (
+                <SearchableSelect
+                  id={`edit-boutique-${colis.id}`}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                  options={boutiqueChoices}
+                  placeholder="Sélectionner une boutique..."
+                  searchPlaceholder="Rechercher une boutique..."
+                />
+              );
+            }}
           />
         </div>
         {canEditPrice ? (

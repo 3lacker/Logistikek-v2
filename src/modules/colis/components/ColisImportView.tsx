@@ -16,13 +16,7 @@ import { ActionFeedback } from "@/components/shared/action-feedback";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SearchableSelect } from "@/components/shared/searchable-select";
 import {
   Table,
   TableBody,
@@ -38,8 +32,6 @@ import {
   type ColisFormOptions,
 } from "../types";
 import { importColisCsvAction, previewColisCsvAction } from "../actions";
-
-const NONE = "__none__";
 
 const TEMPLATE_CSV = `destinataire,telephone,ville,adresse,prix,nature_produit,fragile,ouverture
 Amine Tazi,0661445566,Casablanca,14 Bd Massira Al Khadra Maarif,320,Chemise Lin Beige,Non,Oui
@@ -204,45 +196,44 @@ export function ColisImportView({
               <Label htmlFor="import-client" className="mb-1 block font-semibold text-slate-700">
                 Marchand cible
               </Label>
-              <Select
-                value={activeClient || NONE}
-                onValueChange={(value) => handleClientChange(value === NONE ? "" : value)}
-              >
-                <SelectTrigger id="import-client" className="w-full text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {options.clients.length === 0 && <SelectItem value={NONE}>Aucun client</SelectItem>}
-                  {options.clients.map((client) => (
-                    <SelectItem key={client.nom} value={client.nom}>
-                      {client.nom}
-                      {client.ville ? ` — ${client.ville}` : ""}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <SearchableSelect
+                id="import-client"
+                value={activeClient}
+                onValueChange={handleClientChange}
+                options={
+                  options.clients.length === 0
+                    ? [{ value: "", label: "Aucun client" }]
+                    : options.clients.map((client) => ({
+                        value: client.nom,
+                        label: client.nom,
+                        hint: client.ville,
+                      }))
+                }
+                placeholder="Sélectionner un client..."
+                searchPlaceholder="Rechercher un client..."
+              />
             </div>
           )}
           <div>
             <Label htmlFor="import-boutique" className="mb-1 block font-semibold text-slate-700">
               Boutique expéditrice
             </Label>
-            <Select
-              value={effectiveBoutique || NONE}
-              onValueChange={(value) => setSelectedBoutique(value === NONE ? "" : value)}
-            >
-              <SelectTrigger id="import-boutique" className="w-full text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {availableBoutiques.length === 0 && <SelectItem value={NONE}>Aucune boutique</SelectItem>}
-                {availableBoutiques.map((boutique) => (
-                  <SelectItem key={boutique.nom} value={boutique.nom}>
-                    {boutique.nom}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <SearchableSelect
+              id="import-boutique"
+              value={effectiveBoutique}
+              onValueChange={setSelectedBoutique}
+              options={
+                availableBoutiques.length === 0
+                  ? [{ value: "", label: "Aucune boutique" }]
+                  : availableBoutiques.map((boutique) => ({
+                      value: boutique.nom,
+                      label: boutique.nom,
+                      hint: boutique.ville,
+                    }))
+              }
+              placeholder="Sélectionner une boutique..."
+              searchPlaceholder="Rechercher une boutique..."
+            />
           </div>
           <Label className="inline-flex h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-300 bg-slate-100 px-4 font-semibold text-slate-800 transition-colors hover:bg-slate-200">
             <Upload className="h-4 w-4" aria-hidden="true" />

@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { AuthorizationError } from "@/core/authorization/errors";
 import { getActor } from "@/core/authorization/actor";
 import { actionFailure, actionSuccess, type ActionState } from "@/lib/action";
@@ -50,6 +50,7 @@ function mapKnownError(error: unknown): FailureShape | null {
 }
 
 function revalidateColisPaths(idOrCode?: string): void {
+  revalidateTag("colis-lookups", { expire: 0 });
   revalidatePath("/colis");
   revalidatePath("/tableau-de-bord");
   revalidatePath("/livraisons");
@@ -59,6 +60,7 @@ function revalidateColisPaths(idOrCode?: string): void {
 }
 
 function revalidateAllColisDetailPaths(): void {
+  revalidateTag("colis-lookups", { expire: 0 });
   revalidatePath("/colis");
   revalidatePath("/colis/[id]", "page");
   revalidatePath("/tableau-de-bord");

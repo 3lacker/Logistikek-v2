@@ -1,4 +1,5 @@
 import type { Prisma, ProductStock } from "@prisma/client";
+import { unstable_cache } from "next/cache";
 import { prisma } from "@/lib/db";
 import { resolveHubAgenceForVille } from "@/lib/business/colis-rules";
 import { getEmballages } from "@/lib/system-config";
@@ -38,7 +39,7 @@ function cityFilters(cities: string[]): Prisma.StringFilter[] {
   return cities.map((city) => ({ equals: city, mode: "insensitive" as const }));
 }
 
-export async function queryScopedClients(
+async function queryScopedClientsUncached(
   actor: EffectiveActor | null,
   villes: VilleConfig[]
 ): Promise<ClientOption[]> {
@@ -99,7 +100,24 @@ export async function queryScopedClients(
     }));
 }
 
-export async function queryScopedBoutiques(
+const queryScopedClientsCached = unstable_cache(
+  queryScopedClientsUncached,
+  ["colis-scoped-clients"],
+  { revalidate: 120, tags: ["colis-lookups"] }
+);
+
+export async function queryScopedClients(
+  actor: EffectiveActor | null,
+  villes: VilleConfig[]
+): Promise<ClientOption[]> {
+  try {
+    return await queryScopedClientsCached(actor, villes);
+  } catch {
+    return queryScopedClientsUncached(actor, villes);
+  }
+}
+
+async function queryScopedBoutiquesUncached(
   actor: EffectiveActor | null,
   villes: VilleConfig[]
 ): Promise<BoutiqueOption[]> {
@@ -165,13 +183,30 @@ export async function queryScopedBoutiques(
     }));
 }
 
+const queryScopedBoutiquesCached = unstable_cache(
+  queryScopedBoutiquesUncached,
+  ["colis-scoped-boutiques"],
+  { revalidate: 120, tags: ["colis-lookups"] }
+);
+
+export async function queryScopedBoutiques(
+  actor: EffectiveActor | null,
+  villes: VilleConfig[]
+): Promise<BoutiqueOption[]> {
+  try {
+    return await queryScopedBoutiquesCached(actor, villes);
+  } catch {
+    return queryScopedBoutiquesUncached(actor, villes);
+  }
+}
+
 export interface LivreurOptionRecord {
   nom: string;
   agence?: string;
   region?: string;
 }
 
-export async function queryScopedLivreurs(
+async function queryScopedLivreursUncached(
   actor: EffectiveActor | null,
   _villes: VilleConfig[]
 ): Promise<LivreurOptionRecord[]> {
@@ -215,6 +250,23 @@ export async function queryScopedLivreurs(
       ...(row.agenceName ? { agence: row.agenceName } : {}),
       ...(row.region ? { region: row.region } : {}),
     }));
+}
+
+const queryScopedLivreursCached = unstable_cache(
+  queryScopedLivreursUncached,
+  ["colis-scoped-livreurs"],
+  { revalidate: 120, tags: ["colis-lookups"] }
+);
+
+export async function queryScopedLivreurs(
+  actor: EffectiveActor | null,
+  villes: VilleConfig[]
+): Promise<LivreurOptionRecord[]> {
+  try {
+    return await queryScopedLivreursCached(actor, villes);
+  } catch {
+    return queryScopedLivreursUncached(actor, villes);
+  }
 }
 
 export async function queryScopedAgences(
